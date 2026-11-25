@@ -1,104 +1,161 @@
 using UnityEngine;
 
-/// <summary>
-/// Simple NPC brain for a LightCycle:
-/// 1. Avoid: if a wall/trail is within look-ahead distance, turn to the side with more room.
-/// 2. Hunt: now and then, swing toward the player's predicted path to cut them off.
-/// 3. Wander: occasional random turns into open space so they don't feel robotic.
-/// Speed is handled by LightCycle (player speed - 4, set up by GameManager).
-/// </summary>
+// =====================================================================
+//  NPC brain - a Finite State Machine (FSM)
+//
+//  Skeleton / structure: AI-assisted
+//  Logic inside the TODO sections: written by <Michael Kenny>
+//
+//  The NPC is always in exactly ONE state:
+//     Wander      - drive around, sometimes turn at random
+//     Avoid       - something is in front of me, turn away from it
+//     Eliminated  - out of lives, do nothing
+//
+//  This script never moves the cycle itself. It only DECIDES when to
+//  turn, then calls cycle.Turn(-1) for left or cycle.Turn(1) for right.
+//  LightCycle.cs does the moving, trail and lives.
+// =====================================================================
 [RequireComponent(typeof(LightCycle))]
 public class NpcCycleAI : MonoBehaviour
 {
-    [Tooltip("Who to hunt. Defaults to the cycle's speed reference (the player).")]
-    public LightCycle target;
+    public enum State { Wander, Avoid, Eliminated }
 
-    [Header("Avoidance")]
-    [Tooltip("Look ahead this many seconds of travel.")]
-    public float lookAheadSeconds = 0.5f;
-    public float minLookAhead = 2.5f;
-    [Tooltip("Minimum time between turns. Higher = dumber, easier NPCs.")]
-    public float turnCooldown = 0.15f;
+    [Header("Debug - watch this change in the Inspector while playing")]
+    public State currentState = State.Wander;
 
-    [Header("Personality")]
-    [Tooltip("Average random turns per second.")]
-    [Range(0f, 2f)] public float wanderPerSecond = 0.3f;
-    [Tooltip("Average hunting attempts per second.")]
-    [Range(0f, 3f)] public float huntPerSecond = 1f;
-    public float huntRange = 35f;
-    [Tooltip("How far ahead (seconds) to predict the target's position.")]
-    public float predictSeconds = 1f;
+    [Header("Settings (tune these!)")]
+    [Tooltip("How far ahead (in metres) the NPC checks for trails and walls.")]
+    public float lookAhead = 6f;
 
-    LightCycle cycle;
-    float nextTurnTime;
+    [Tooltip("Minimum seconds between turns. Higher = slower reactions = easier NPC.")]
+    public float turnCooldown = 0.3f;
 
-    void Awake() { cycle = GetComponent<LightCycle>(); }
+    [Tooltip("Roughly how many random turns per second while wandering.")]
+    public float wanderTurnChance = 0.3f;
 
-    void Start()
+    LightCycle cycle;      // the LightCycle on this same GameObject
+    float nextTurnTime;    // the earliest time (Time.time) we are allowed to turn again
+
+    void Awake()
     {
-        if (!target) target = cycle.speedReference;
+        cycle = GetComponent<LightCycle>();
     }
 
     void Update()
     {
-        if (!cycle.IsAlive || !cycle.IsRunning || Time.time < nextTurnTime) return;
+        // Don't think during the countdown or after the round ends.
+        if (!cycle.IsRunning) return;
 
-        Arena arena = Arena.Instance;
-        Vector2 pos = cycle.Pos2D;
-        Vector2 fwdDir = cycle.Dir2D;
-        Vector2 rightDir = cycle.Right2D;
-        Vector2 leftDir = -rightDir;
-
-        float look = Mathf.Max(minLookAhead, cycle.CurrentSpeed * lookAheadSeconds);
-        float probe = look * 6f;
-        float fwd = arena.FreeDistance(cycle, pos, fwdDir, probe);
-        float left = arena.FreeDistance(cycle, pos, leftDir, probe);
-        float right = arena.FreeDistance(cycle, pos, rightDir, probe);
-
-        int turn = 0;
-
-        if (fwd < look)
+        // if the cycle is no longer alive, switch to the Eliminated state.
+        // (Use cycle.IsAlive and your ChangeState method.)
+        if (!cycle.IsAlive)
         {
-            // Danger ahead: take the roomiest option (staying straight if both sides are worse).
-            if (Mathf.Max(left, right) > fwd) turn = right >= left ? 1 : -1;
+            ChangeState(State.Eliminated);
+            return;
+        }
+
+        // Run the code for whichever state we're in.
+        switch (currentState)
+        {
+            case State.Wander:
+                UpdateWander();
+                break;
+
+            case State.Avoid:
+                UpdateAvoid();
+                break;
+
+            case State.Eliminated:
+                // Out of the game: nothing to do.
+                break;
+        }
+    }
+
+    // ------------------------------------------------------------ states
+
+    void UpdateWander()
+    {
+        //if there is danger ahead, change to the Avoid state and stop here (return).
+        if (DangerAhead())
+        {
+            ChangeState(State.Avoid);
+            return;
+        }
+
+
+        //
+        //          
+        // Pick left (-1) or right (1) at random, then call DoTurn(...).
+        if (CanTurn() && Random.value < wanderTurnChance * Time.deltaTime)
+        {
+            int direction = Random.value < 0.5f ? -1 : 1;
+            DoTurn(direction);
+        }
+
+    }
+
+    void UpdateAvoid()
+    {
+        //if we're not allowed to turn yet, stop here (return).
+        if (!CanTurn())
+        {
+            return;
+        }
+
+        //measure how much free space there is to the LEFT and to the RIGHT.
+        float leftSpace = SpaceInDirection(-cycle.Right2D);
+        float rightSpace = SpaceInDirection(cycle.Right2D);
+
+        //turn towards whichever side has MORE space.
+        if (leftSpace > rightSpace)
+        {
+            DoTurn(-1); // turn left
         }
         else
         {
-            if (Chance(huntPerSecond)) turn = HuntTurn(pos, fwdDir, rightDir, left, right, look);
-
-            if (turn == 0 && Chance(wanderPerSecond))
-            {
-                int dir = Random.value < 0.5f ? -1 : 1;
-                float space = dir > 0 ? right : left;
-                if (space > look * 2f) turn = dir;
-            }
+            DoTurn(1); // turn right
         }
 
-        if (turn != 0)
-        {
-            cycle.Turn(turn);
-            nextTurnTime = Time.time + turnCooldown;
-        }
+        
+        ChangeState(State.Wander);
     }
 
-    int HuntTurn(Vector2 pos, Vector2 fwd, Vector2 right, float leftSpace, float rightSpace, float look)
+    // ------------------------------------------------------------ helpers
+
+    void ChangeState(State newState)
     {
-        if (!target || !target.IsAlive) return 0;
+   
+        if (newState == currentState)
+            return;
 
-        Vector2 aim = target.Pos2D + target.Dir2D * target.CurrentSpeed * predictSeconds;
-        Vector2 to = aim - pos;
-        if (to.sqrMagnitude > huntRange * huntRange) return 0;
-
-        float ahead = Vector2.Dot(to, fwd);
-        float side = Vector2.Dot(to, right);
-
-        // Already roughly heading at the target's predicted spot: keep going.
-        if (ahead > 0f && Mathf.Abs(side) < Mathf.Abs(ahead)) return 0;
-
-        int dir = side > 0f ? 1 : -1;
-        float space = dir > 0 ? rightSpace : leftSpace;
-        return space > look * 2f ? dir : 0;
+        currentState = newState;
+        Debug.Log("NPC state changed to: " + newState);
     }
 
-    static bool Chance(float perSecond) => Random.value < perSecond * Time.deltaTime;
+    /// True if a trail or wall is closer than lookAhead in front of us.
+    bool DangerAhead()
+    {
+        
+        float freeSpaceAhead = SpaceInDirection(cycle.Dir2D);
+        return freeSpaceAhead < lookAhead;
+    }
+
+    /// How far we could drive in a direction before hitting something.
+    float SpaceInDirection(Vector2 direction)
+    {
+        
+        // Arguments: who is asking, where from, which way, and the max distance to check.
+        return Arena.Instance.FreeDistance(cycle, cycle.Pos2D, direction, lookAhead * 3f);
+    }
+
+    bool CanTurn()
+    {
+        return Time.time >= nextTurnTime;
+    }
+
+    void DoTurn(int direction)
+    {
+        cycle.Turn(direction);                      // -1 = left, 1 = right
+        nextTurnTime = Time.time + turnCooldown;    // wait before the next turn
+    }
 }
