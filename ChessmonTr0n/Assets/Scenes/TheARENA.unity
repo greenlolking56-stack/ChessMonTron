@@ -1233,14 +1233,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 68f40ea5f2b806f4f9743b0fb6038de8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NpcCycleAI
-  target: {fileID: 0}
-  lookAheadSeconds: 0.5
-  minLookAhead: 2.5
+  currentState: 0
+  lookAhead: 6
   turnCooldown: 0.15
-  wanderPerSecond: 0.3
-  huntPerSecond: 1
-  huntRange: 35
-  predictSeconds: 1
+  wanderTurnChance: 0.3
 --- !u!1 &245363156
 GameObject:
   m_ObjectHideFlags: 0
@@ -2771,14 +2767,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 68f40ea5f2b806f4f9743b0fb6038de8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NpcCycleAI
-  target: {fileID: 0}
-  lookAheadSeconds: 0.5
-  minLookAhead: 2.5
+  currentState: 0
+  lookAhead: 6
   turnCooldown: 0.15
-  wanderPerSecond: 0.3
-  huntPerSecond: 1
-  huntRange: 35
-  predictSeconds: 1
+  wanderTurnChance: 0.3
 --- !u!1 &572237704
 GameObject:
   m_ObjectHideFlags: 0
@@ -3009,7 +3001,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 845c741fd27d3b54c824254a45134908, type: 3}
       propertyPath: m_Name
-      value: 0b18c88202eb4f56857c0345f27b7260 (1)
+      value: believe it or not another evil king
       objectReference: {fileID: 0}
     - target: {fileID: 8424073627695423409, guid: 845c741fd27d3b54c824254a45134908, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -3343,14 +3335,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 68f40ea5f2b806f4f9743b0fb6038de8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NpcCycleAI
-  target: {fileID: 0}
-  lookAheadSeconds: 0.5
-  minLookAhead: 2.5
+  currentState: 0
+  lookAhead: 6
   turnCooldown: 0.15
-  wanderPerSecond: 0.3
-  huntPerSecond: 1
-  huntRange: 35
-  predictSeconds: 1
+  wanderTurnChance: 0.3
 --- !u!1 &647018334
 GameObject:
   m_ObjectHideFlags: 0
@@ -3761,7 +3749,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 845c741fd27d3b54c824254a45134908, type: 3}
       propertyPath: m_Name
-      value: 0b18c88202eb4f56857c0345f27b7260
+      value: evil ahh king head
       objectReference: {fileID: 0}
     - target: {fileID: 8424073627695423409, guid: 845c741fd27d3b54c824254a45134908, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -5598,14 +5586,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 68f40ea5f2b806f4f9743b0fb6038de8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NpcCycleAI
-  target: {fileID: 0}
-  lookAheadSeconds: 0.5
-  minLookAhead: 2.5
+  currentState: 0
+  lookAhead: 6
   turnCooldown: 0.15
-  wanderPerSecond: 0.3
-  huntPerSecond: 1
-  huntRange: 35
-  predictSeconds: 1
+  wanderTurnChance: 0.3
 --- !u!1 &1125651946
 GameObject:
   m_ObjectHideFlags: 0
@@ -5877,7 +5861,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 845c741fd27d3b54c824254a45134908, type: 3}
       propertyPath: m_Name
-      value: 0b18c88202eb4f56857c0345f27b7260 (2)
+      value: bro likes watching
       objectReference: {fileID: 0}
     - target: {fileID: 8424073627695423409, guid: 845c741fd27d3b54c824254a45134908, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -7568,7 +7552,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 845c741fd27d3b54c824254a45134908, type: 3}
       propertyPath: m_Name
-      value: 0b18c88202eb4f56857c0345f27b7260 (3)
+      value: another evil ahh king
       objectReference: {fileID: 0}
     - target: {fileID: 8424073627695423409, guid: 845c741fd27d3b54c824254a45134908, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'

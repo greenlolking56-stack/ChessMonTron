@@ -1,23 +1,38 @@
 using TMPro;
 using UnityEngine;
 
-/// <summary>Shows the player's lives and speed on a text in front of them.</summary>
+// =====================================================================
+//  Player HUD - shows the player's lives and speed on a text in VR.
+//
+//  
+//  written by Michael Kenny
+// =====================================================================
 public class PlayerHud : MonoBehaviour
 {
+    [Tooltip("The player's LightCycle (drag the Player object in here).")]
     public LightCycle player;
-    public TMP_Text label;
 
-    int lastLives = -1, lastSpeed = -1;
-    bool lastInvuln;
+    [Tooltip("The text that shows the info (the HUD Text object).")]
+    public TMP_Text label;
 
     void Update()
     {
-        if (!player || !label) return;
-        int speed = Mathf.RoundToInt(player.CurrentSpeed);
-        bool invuln = player.IsAlive && player.IsInvulnerable;
-        if (player.Lives == lastLives && speed == lastSpeed && invuln == lastInvuln) return;
 
-        lastLives = player.Lives; lastSpeed = speed; lastInvuln = invuln;
-        label.text = $"LIVES {player.Lives}    SPEED {speed}" + (invuln ? "\n<size=60%>SHIELD</size>" : "");
+        if (!player || !label)
+        {
+            return;
+        }
+
+        
+        int speed = Mathf.RoundToInt(player.CurrentSpeed);
+
+
+        label.text = "LIVES " + player.Lives + "    SPEED " + speed;
+
+
+        if (player.IsAlive && player.IsInvulnerable)
+        {
+            label.text += "\nSHIELD";
+        }
     }
 }
